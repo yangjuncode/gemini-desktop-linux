@@ -241,8 +241,9 @@ prepare() {
 
   (
     cd "\${_src}/connector"
-    GOMODCACHE="\${srcdir}/go-mod" go mod download
+    GOMODCACHE="\${srcdir}/go-mod" GOFLAGS=-modcacherw go mod download
   )
+  chmod -R u+w "\${srcdir}/go-mod" 2>/dev/null || true
 }
 
 build() {
@@ -252,8 +253,15 @@ build() {
     --manifest-path "\${_src}/Cargo.toml" \\
     --target "\${CARCH}-unknown-linux-gnu" \\
     --target-dir "\${srcdir}/target"
-  install -Dm755 "\${srcdir}/target/\${CARCH}-unknown-linux-gnu/release/libgemini_native.so" \\
-    "\${srcdir}/app/src/gemini_native.node"
+  local _native="\${srcdir}/target/\${CARCH}-unknown-linux-gnu/release/libgemini_native.so"
+  if [[ ! -f "\$_native" ]]; then
+    _native="\$(find "\${srcdir}" -path '*/release/*' -name 'libgemini_native.so' -print -quit)"
+  fi
+  if [[ -z "\$_native" || ! -f "\$_native" ]]; then
+    echo "Error: libgemini_native.so not found after cargo build." >&2
+    exit 1
+  fi
+  install -Dm755 "\$_native" "\${srcdir}/app/src/gemini_native.node"
 
   (
     cd "\${_src}/connector"

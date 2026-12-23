@@ -640,13 +640,20 @@ cmd_arch() {
   rm -rf "$arch_dir"
   mkdir -p "$build_dir"
 
+  local makepkg_args=(-f --clean --noconfirm)
+  # 工具链装在用户目录时 pacman 看不到 makedepends，可用 ARCH_NODEPS=1 跳过依赖检查。
+  if [[ "${ARCH_NODEPS:-0}" == "1" ]]; then
+    echo "ARCH_NODEPS=1: skipping makepkg dependency checks."
+    makepkg_args+=(--nodeps)
+  fi
+
   if [[ "${FROM_TAG:-0}" == "1" ]]; then
     (
       cd "$SRC_DIR"
       SRCDEST="${CACHE_DIR}/srcdest" \
       BUILDDIR="$build_dir" \
       PKGDEST="$DIST_DIR" \
-      makepkg -f --clean --noconfirm
+      makepkg "${makepkg_args[@]}"
     )
   else
     local work_dir="${arch_dir}/work"
@@ -663,7 +670,7 @@ cmd_arch() {
       --exclude='gemini-desktop-bin/*.crx3' \
       --exclude='gemini-desktop-bin/*.tar.gz' \
       --exclude='gemini-desktop-bin/*.pkg.tar.*' \
-      -cf - README.md gemini-desktop-bin | tar -C "$local_src" -xf -
+      -cf - README.md gemini-desktop-bin userscripts | tar -C "$local_src" -xf -
 
     node -e '
 const fs = require("node:fs");
@@ -683,7 +690,7 @@ fs.writeFileSync(dstPkgbuild, text, "utf8");
       SRCDEST="${CACHE_DIR}/srcdest" \
       BUILDDIR="$build_dir" \
       PKGDEST="$DIST_DIR" \
-      makepkg -f --clean --noconfirm
+      makepkg "${makepkg_args[@]}"
     )
   fi
 

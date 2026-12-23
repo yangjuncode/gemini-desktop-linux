@@ -10,6 +10,7 @@ DEV_CHROMIUM_LOG ?= 1
 DEV_ARGS ?=
 ELECTRON_VERSION ?= 44.11.2
 FROM_TAG ?= 0
+ARCH_NODEPS ?= 0
 PKGVER ?=
 PKGREL ?=
 CRX_URL ?=
@@ -45,6 +46,7 @@ help:
 	@echo "  DEV_PREPARE_ONLY=1   Stage debug build and run N-API smoke check without GUI"
 	@echo "  ELECTRON_VERSION=... Bundled Electron version for deb/rpm/AppImage (default: $(ELECTRON_VERSION))"
 	@echo "  FROM_TAG=1           Build Arch package directly from PKGBUILD git tag source"
+	@echo "  ARCH_NODEPS=1        Skip makepkg dependency checks (user-level toolchain)"
 	@echo "  PKGVER=...           Target pkgver for make bump (default: keep current)"
 	@echo "  PKGREL=...           Target pkgrel for make bump (default: increment or 1)"
 	@echo "  CRX_URL=...          Upstream CRX3 URL override when bumping pkgver"
@@ -69,10 +71,10 @@ check-upstream:
 	@uv run python scripts/check_upstream.py
 
 build:
-	@ELECTRON_VERSION="$(ELECTRON_VERSION)" FROM_TAG="$(FROM_TAG)" bash scripts/build.sh all
+	@ELECTRON_VERSION="$(ELECTRON_VERSION)" ARCH_NODEPS="$(ARCH_NODEPS)" FROM_TAG="$(FROM_TAG)" bash scripts/build.sh all
 
 build-arch:
-	@FROM_TAG="$(FROM_TAG)" bash scripts/build.sh arch
+	@ARCH_NODEPS="$(ARCH_NODEPS)" FROM_TAG="$(FROM_TAG)" bash scripts/build.sh arch
 
 build-deb:
 	@ELECTRON_VERSION="$(ELECTRON_VERSION)" bash scripts/build.sh deb
